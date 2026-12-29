@@ -34,6 +34,8 @@ class Session:
                     try: message=json.loads(line)
                     except ValueError: continue
                     if 'id' in message and 'method' in message:
+                        import logging
+                        logging.warning('[codex-session] rejected interactive request method=%s', message.get('method'))
                         # Never approve filesystem, shell or arbitrary permission requests.
                         self.send({'id':message['id'],'error':{'code':-32000,
                             'message':'Interactive approval unavailable in voice adapter'}})
