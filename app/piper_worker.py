@@ -9,14 +9,21 @@ from speech_preferences import load as load_speech_preferences
 ROOT=Path(__file__).resolve().parent
 class PiperSpeechWorker:
     def __init__(self):
-        self.lock=threading.Lock();self.voice=None;self.closed=False;self.model_path=None
+        self.lock=threading.Lock();self.voice=None;self.closed=False;self.model_path=None;self.edge_voice=None;self.voice_id=None
         self._ensure_voice(load_speech_preferences(ROOT))
     def _ensure_voice(self,settings):
         # Explicit validated profile settings take precedence over a legacy environment override.
         import json
+        from voice_catalog import catalog
+        voice_id=settings['piper_voice']
+        entry=next((v for v in catalog(ROOT) if v.get('id')==voice_id),None)
+        if entry and entry.get('engine')=='edge_tts':
+            self.edge_voice=entry['edge_voice'];self.voice=None;self.model_path=None;self.voice_id=voice_id
+            return
+        self.edge_voice=None
         config=ROOT/'speech_preferences.json'
         configured=config.exists() and 'piper_voice' in json.loads(config.read_text(encoding='utf-8-sig'))
-        selected=ROOT.parent/'models/piper'/(settings['piper_voice']+'.onnx')
+        selected=ROOT.parent/'models/piper'/(voice_id+'.onnx')
         model=selected if configured else Path(os.environ.get('MINI_PIPER_MODEL',str(selected)))
         if model==self.model_path:return
         if not model.is_file() or not Path(str(model)+'.json').is_file():raise RuntimeError('Local Piper model and config required')
@@ -35,6 +42,10 @@ class PiperSpeechWorker:
             settings=load_speech_preferences(ROOT);self._ensure_voice(settings)
             text=Path(text_file).read_text(encoding='utf-8-sig')
             if not text.strip() or len(text)>12000:raise ValueError('Invalid synthesis text')
+            if self.edge_voice:
+                from edge_tts_helper import synthesize_wav_file
+                synthesize_wav_file(text,self.edge_voice,output_path,speed=settings['piper_speed'])
+                return
             kwargs={}
             if settings['piper_speed']!=1.0:
                 from piper import SynthesisConfig
@@ -43,6 +54,7 @@ class PiperSpeechWorker:
     def warm(self):
         def prime():
             try:
+                if self.edge_voice:return
                 with tempfile.TemporaryDirectory(prefix='mini-piper-warm-',dir=temp_root(ROOT)) as d:
                     p=Path(d);(p/'text.txt').write_text('Gotowe.',encoding='utf-8');self.speak(p/'text.txt',p/'warm.wav')
             except Exception:pass
@@ -54,6 +66,13 @@ class PiperSpeechWorker:
         with self.lock:
             if self.closed:raise RuntimeError('Piper worker closed')
             settings=load_speech_preferences(ROOT);self._ensure_voice(settings)
+            if self.edge_voice:
+                from edge_tts_helper import synthesize_float_array
+                check_cancelled()
+                audio,rate=synthesize_float_array(text,self.edge_voice,speed=settings['piper_speed'])
+                check_cancelled()
+                yield audio,rate
+                return
             from piper import SynthesisConfig
             iterator=iter(self.voice.synthesize(text,syn_config=SynthesisConfig(length_scale=1.0/settings['piper_speed'])))
             while True:
@@ -63,4 +82,4 @@ class PiperSpeechWorker:
                 check_cancelled()
                 yield chunk.audio_float_array,chunk.sample_rate
     def close(self):
-        with self.lock:self.closed=True;self.voice=None
+        with self.lock:self.closed=True;self.voice=None;self.edge_voice=None

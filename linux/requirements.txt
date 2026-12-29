@@ -1,5 +1,6 @@
 faster-whisper==1.2.1
 piper-tts==1.8.0
+edge-tts>=7.0,<8
 h2>=4.3,<5
 soundfile>=0.13,<1
 scapy>=2.6,<3

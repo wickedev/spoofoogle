@@ -266,6 +266,105 @@
           "md5_digest": "4bf2dd167ed2f8b971da24a9c4cb2891"
         }
       }
+    },
+    {
+      "id": "ko_KR-edge_SunHiNeural-high",
+      "name": "선희 (Edge Neural · 여성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-SunHiNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_InJoonNeural-high",
+      "name": "인준 (Edge Neural · 남성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-InJoonNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_HyunsuMultilingualNeural-high",
+      "name": "현수 (Edge Neural · 다국어 남성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-HyunsuMultilingualNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_JiMinNeural-high",
+      "name": "지민 (Edge Neural · 밝은 여성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-JiMinNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_SeoHyeonNeural-high",
+      "name": "서현 (Edge Neural · 또렷한 여성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-SeoHyeonNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_YuJinNeural-high",
+      "name": "유진 (Edge Neural · 부드러운 여성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-YuJinNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_BongJinNeural-high",
+      "name": "봉진 (Edge Neural · 따뜻한 남성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-BongJinNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_GookMinNeural-high",
+      "name": "국민 (Edge Neural · 활기찬 남성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-GookMinNeural",
+      "files": {}
+    },
+    {
+      "id": "ko_KR-edge_SoonBokNeural-high",
+      "name": "순복 (Edge Neural · 차분한 여성)",
+      "quality": "high",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 0,
+      "engine": "edge_tts",
+      "edge_voice": "ko-KR-SoonBokNeural",
+      "files": {}
     }
   ]
 }
