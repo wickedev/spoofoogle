@@ -346,10 +346,17 @@ class Engine:
                         sample_rate=24000
                         if filler_chunk is not None:
                             filler_pcm,sample_rate=filler_chunk
-                            # Trailing silence flushes the last Opus/Ogg page before waiting on AI.
-                            yield np.concatenate([filler_pcm,np.zeros(int(sample_rate*0.4),dtype=np.float32)]),sample_rate
-                        while not answer_box['done'].wait(timeout=0.25):
-                            check_cancelled()
+                            yield filler_pcm,sample_rate
+                            # Continuously stream silence while waiting on AI so the Mini's
+                            # internal playout buffer finishes the entire filler without clipping.
+                            silence_step=np.zeros(int(sample_rate*0.2),dtype=np.float32)
+                            yield np.zeros(int(sample_rate*0.4),dtype=np.float32),sample_rate
+                            while not answer_box['done'].wait(timeout=0.2):
+                                check_cancelled()
+                                yield silence_step,sample_rate
+                        else:
+                            while not answer_box['done'].wait(timeout=0.25):
+                                check_cancelled()
                         checkpoint('answer_dispatch')
                         if answer_box['error'] is not None:
                             logging.error('[native-bot] streamed answer failed: %s',answer_box['error'])
