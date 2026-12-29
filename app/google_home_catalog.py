@@ -264,6 +264,15 @@ def match_fast_command(question):
 
     clean = re.sub(r'[.!,]+$', '', text).strip()
 
+    # All-off shortcut: "전부 꺼 / 다 꺼 / 모두 꺼 / 전체 꺼" -> all lights/switches + TV
+    if re.fullmatch(r'(?:전부|모두|다|전체)\s*(?:불|조명)?\s*(?:꺼|꺼줘|꺼 줘|끄기)', clean):
+        targets = [
+            d['name'] for d in items
+            if d.get('type') in ('LIGHT', 'SWITCH') or _norm(d['name']) == 'tv'
+        ]
+        if targets:
+            return (targets, 'power_all', False, '조명과 TV를 모두 껐습니다.')
+
     # Remote finder: "리모컨 찾아줘 / 어디 있어 / 울려줘 / 소리 꺼줘" -> 구글스트리머 locate
     if re.search(r'리모컨', clean):
         streamer = next((d for d in items if '스트리머' in d['name'] or 'streamer' in d['name'].lower()), None)
@@ -327,6 +336,19 @@ def try_fast_command(question):
         return None
     device_name, command, value, reply = matched
     started = time.monotonic()
+    if command == 'power_all' and isinstance(device_name, list):
+        from concurrent.futures import ThreadPoolExecutor
+        def _off(name):
+            try:
+                return call_control(name, 'power', value)
+            except Exception:
+                logging.warning('[google-home-fastpath] power_all failed for %s', name, exc_info=True)
+                return None
+        with ThreadPoolExecutor(max_workers=min(8, len(device_name))) as pool:
+            results = list(pool.map(_off, device_name))
+        ok_count = sum(1 for r in results if isinstance(r, dict) and r.get('ok') is True)
+        logging.info('[google-home-fastpath] power_all (%s/%s ok) in %.2fs', ok_count, len(device_name), time.monotonic() - started)
+        return reply if ok_count > 0 else None
     wol_sent = False
     if command == 'power' and value is True:
         wol_map = _config_data().get('wol_devices') or {}
