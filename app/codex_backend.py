@@ -70,7 +70,12 @@ def extra_mcp_args():
             if not url or data.get('enabled') is False: continue
             name=str(data.get('name') or 'google-home').strip()
             timeout=int(data.get('tool_timeout_sec') or 30)
-            return ['-c',f'mcp_servers.{name}.url={json.dumps(url)}','-c',f'mcp_servers.{name}.enabled=true','-c',f'mcp_servers.{name}.tool_timeout_sec={timeout}']
+            return [
+                '-c',f'mcp_servers.{name}.url={json.dumps(url)}',
+                '-c',f'mcp_servers.{name}.enabled=true',
+                '-c',f'mcp_servers.{name}.tool_timeout_sec={timeout}',
+                '-c',f'mcp_servers.{name}.tools.control_device.approval_mode="approve"',
+            ]
         except (OSError,ValueError,TypeError):
             continue
     return []
