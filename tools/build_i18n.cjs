@@ -2,6 +2,8 @@
 const fs=require('fs'),path=require('path'),acorn=require('acorn');
 const root=path.join(__dirname,'..'),normalize=s=>s.replace(/\s+/g,' ').trim();
 const catalog=JSON.parse(fs.readFileSync(path.join(root,'app/locales/ui.en.json'),'utf8'));
+const koPath=path.join(root,'app/locales/ui.ko.json');
+const catalogKo=fs.existsSync(koPath)?JSON.parse(fs.readFileSync(koPath,'utf8')):{};
 const required=new Set(),placeholder=s=>[...s.matchAll(/\{\d+\}/g)].map(m=>m[0]).sort();
 function add(text){text=normalize(text);if(text&&/[\p{L}]/u.test(text))required.add(text);}
 function html(source){for(const token of source.match(/<(?:[^>"']|"[^"]*"|'[^']*')*>|[^<]+/g)||[]){
@@ -25,8 +27,11 @@ if(missing.length){console.error(JSON.stringify({missing},null,2));process.exit(
 for(const [key,value]of Object.entries(catalog)){
  if(typeof value!=='string'||JSON.stringify(placeholder(key))!==JSON.stringify(placeholder(value)))throw Error('Invalid translation placeholders: '+key);
 }
-const generated='/* Generated from app/locales/ui.en.json. */\nwindow.SPOOFOOGLE_I18N_EN='+JSON.stringify(catalog)+';\n';
+for(const [key,value]of Object.entries(catalogKo)){
+ if(typeof value!=='string'||JSON.stringify(placeholder(key))!==JSON.stringify(placeholder(value)))throw Error('Invalid Korean translation placeholders: '+key);
+}
+const generated='/* Generated from app/locales/ui.en.json and app/locales/ui.ko.json. */\nwindow.SPOOFOOGLE_I18N_EN='+JSON.stringify(catalog)+';\nwindow.SPOOFOOGLE_I18N_KO='+JSON.stringify(catalogKo)+';\n';
 const output=path.join(root,'app/panel/i18n_catalog.js');
 if(process.argv.includes('--check')){if(!fs.existsSync(output)||fs.readFileSync(output,'utf8')!==generated)throw Error('Run npm run build:i18n');}
 else fs.writeFileSync(output,generated);
-console.log(JSON.stringify({translations:Object.keys(catalog).length,required:required.size,missing:0}));
+console.log(JSON.stringify({translations:Object.keys(catalog).length,translations_ko:Object.keys(catalogKo).length,required:required.size,missing:0}));
