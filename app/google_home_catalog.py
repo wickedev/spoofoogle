@@ -193,8 +193,16 @@ def whisper_hint():
     return '. '.join(parts)
 
 
-def call_control(device_name, command, value, timeout=15):
-    url = _config_url()
+def _extra_server_url(server_name):
+    for item in _config_data().get('extra_servers') or []:
+        if isinstance(item, dict) and item.get('enabled') is not False and item.get('name') == server_name:
+            url = str(item.get('url') or '').strip()
+            if url:
+                return url
+    return None
+
+
+def call_mcp_tool(url, tool_name, arguments, timeout=15):
     if not url:
         return None
     _, sid = _mcp_post(
@@ -221,10 +229,7 @@ def call_control(device_name, command, value, timeout=15):
             'jsonrpc': '2.0',
             'id': 2,
             'method': 'tools/call',
-            'params': {
-                'name': 'control_device',
-                'arguments': {'device': device_name, 'command': command, 'value': value},
-            },
+            'params': {'name': tool_name, 'arguments': arguments},
         },
         session_id=sid,
         timeout=timeout,
@@ -242,6 +247,10 @@ def call_control(device_name, command, value, timeout=15):
             except ValueError:
                 pass
     return None
+
+
+def call_control(device_name, command, value, timeout=15):
+    return call_mcp_tool(_config_url(), 'control_device', {'device': device_name, 'command': command, 'value': value}, timeout=timeout)
 
 
 def _norm(text):
@@ -263,6 +272,18 @@ def match_fast_command(question):
         return None
 
     clean = re.sub(r'[.!,]+$', '', text).strip()
+
+    # Mac screen fast-path: "맥 화면 꺼/켜/깨워/잠가", "맥 모니터 꺼/켜"
+    if _extra_server_url('mac-screen'):
+        m_mac = re.fullmatch(r'(?:맥|맥미니|맥 미니|컴퓨터)\s*(?:화면|모니터)?(?:을|를)?\s*(꺼|꺼줘|꺼 줘|끄기|켜|켜줘|켜 줘|켜기|깨워|깨워줘|잠가|잠가줘|잠금)', clean)
+        if m_mac:
+            v = m_mac.group(1)
+            if v.startswith(('꺼', '끄')):
+                return ('mac-screen', 'mac_display_power', {'action': 'sleep'}, '맥 화면을 껐습니다.')
+            if v.startswith(('켜', '깨')):
+                return ('mac-screen', 'mac_display_power', {'action': 'wake'}, '맥 화면을 켰습니다.')
+            if v.startswith('잠'):
+                return ('mac-screen', 'mac_display_power', {'action': 'lock'}, '맥 화면을 잠갔습니다.')
 
     # All-lights on/off: "조명 전부 켜/꺼", "불 다 켜/꺼", "모든 조명 켜/꺼", "전부 켜"
     m_lights = re.fullmatch(
@@ -348,6 +369,17 @@ def try_fast_command(question):
         return None
     device_name, command, value, reply = matched
     started = time.monotonic()
+    if device_name == 'mac-screen':
+        url = _extra_server_url('mac-screen')
+        try:
+            res = call_mcp_tool(url, command, value)
+        except Exception:
+            logging.warning('[mac-screen-fastpath] failed: %s', value, exc_info=True)
+            return None
+        if isinstance(res, dict) and res.get('ok') is True:
+            logging.info('[mac-screen-fastpath] %s %s ok in %.2fs', command, value, time.monotonic() - started)
+            return reply
+        return None
     if command == 'power_all' and isinstance(device_name, list):
         from concurrent.futures import ThreadPoolExecutor
         def _off(name):
