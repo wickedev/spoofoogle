@@ -17,18 +17,38 @@ _LOCK = threading.Lock()
 _CACHE = {'devices': [], 'updated': 0.0, 'refreshing': False}
 
 
-def _config_url():
+def _config_data():
     for candidate in (ROOT / 'google_home_mcp.json', ROOT.parent / 'google_home_mcp.json', Path.home() / 'spoofoogle/app/google_home_mcp.json'):
         try:
             if not candidate.is_file():
                 continue
             data = json.loads(candidate.read_text(encoding='utf-8-sig'))
-            url = str(data.get('url') or '').strip()
-            if url and data.get('enabled') is not False:
-                return url
+            if isinstance(data, dict) and data.get('enabled') is not False:
+                return data
         except (OSError, ValueError, TypeError):
             continue
-    return None
+    return {}
+
+
+def _config_url():
+    url = str(_config_data().get('url') or '').strip()
+    return url or None
+
+
+def send_wol(mac_address, broadcast='192.168.0.255'):
+    import socket
+    hex_mac = mac_address.replace(':', '').replace('-', '').strip()
+    if len(hex_mac) != 12:
+        return False
+    packet = b'\xff' * 6 + bytes.fromhex(hex_mac) * 16
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for target in (broadcast, '255.255.255.255'):
+            try:
+                sock.sendto(packet, (target, 9))
+            except OSError:
+                pass
+    return True
 
 
 def _parse_sse_or_json(raw):
@@ -262,7 +282,7 @@ def match_fast_command(question):
             return (dev['name'], 'mute', True, f"{dev['name']} 음소거했습니다.")
 
     # Power commands: "<target> (불) 켜/꺼"
-    m_pwr = re.fullmatch(r'(.+?)(?:\s*(?:불|전원|조명))?(?:을|를)?\s*(켜|켜줘|켜 줘|틀어|틀어줘|꺼|꺼줘|꺼 줘)', clean)
+    m_pwr = re.fullmatch(r'(.+?)(?:\s*(?:불|전원|조명))?(?:을|를)?\s*(켜|켜줘|켜 줘|켜기|틀어|틀어줘|꺼|꺼줘|꺼 줘|끄기)', clean)
     if m_pwr:
         raw_target, verb = m_pwr.groups()
         dev = _resolve_target(raw_target, items)
@@ -298,13 +318,22 @@ def try_fast_command(question):
         return None
     device_name, command, value, reply = matched
     started = time.monotonic()
+    wol_sent = False
+    if command == 'power' and value is True:
+        wol_map = _config_data().get('wol_devices') or {}
+        mac = wol_map.get(device_name) or wol_map.get(device_name.upper()) or wol_map.get(device_name.lower())
+        if mac:
+            wol_sent = send_wol(mac)
+            logging.info('[google-home-fastpath] sent WoL to %s (%s)', device_name, mac)
     try:
         res = call_control(device_name, command, value)
     except Exception:
         logging.warning('[google-home-fastpath] control failed for %s', device_name, exc_info=True)
-        return None
+        return reply if wol_sent else None
     if isinstance(res, dict) and res.get('ok') is True:
         logging.info('[google-home-fastpath] %s %s=%s ok in %.2fs', device_name, command, value, time.monotonic() - started)
+        return reply
+    if wol_sent:
         return reply
     logging.info('[google-home-fastpath] fallback to AI for %s: %s', device_name, res)
     return None
