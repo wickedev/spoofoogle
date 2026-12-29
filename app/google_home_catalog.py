@@ -264,8 +264,20 @@ def match_fast_command(question):
 
     clean = re.sub(r'[.!,]+$', '', text).strip()
 
+    # All-lights on/off: "조명 전부 켜/꺼", "불 다 켜/꺼", "모든 조명 켜/꺼", "전부 켜"
+    m_lights = re.fullmatch(
+        r'(?:(?:모든|전체|전부|다)\s*(?:불|조명)(?:을|를)?|(?:불|조명)(?:을|를)?\s*(?:전부|모두|다|전체))\s*(켜|켜줘|켜 줘|켜기|꺼|꺼줘|꺼 줘|끄기)|(?:전부|모두|다|전체)\s*(켜|켜줘|켜 줘|켜기)',
+        clean,
+    )
+    if m_lights:
+        verb = m_lights.group(1) or m_lights.group(2)
+        turn_on = verb.startswith('켜')
+        targets = [d['name'] for d in items if d.get('type') in ('LIGHT', 'SWITCH')]
+        if targets:
+            return (targets, 'power_all', turn_on, f"조명을 모두 {'켰습니다' if turn_on else '껐습니다'}.")
+
     # All-off shortcut: "전부 꺼 / 다 꺼 / 모두 꺼 / 전체 꺼" -> all lights/switches + TV
-    if re.fullmatch(r'(?:전부|모두|다|전체)\s*(?:불|조명)?\s*(?:꺼|꺼줘|꺼 줘|끄기)', clean):
+    if re.fullmatch(r'(?:전부|모두|다|전체)\s*(?:꺼|꺼줘|꺼 줘|끄기)', clean):
         targets = [
             d['name'] for d in items
             if d.get('type') in ('LIGHT', 'SWITCH') or _norm(d['name']) == 'tv'
