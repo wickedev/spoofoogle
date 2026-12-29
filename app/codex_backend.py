@@ -61,13 +61,28 @@ def home_mcp_args(config_path=None):
     return ['-c','mcp_servers.home-assistant.tools.ha_call_service.approval_mode="approve"','-c',f'mcp_servers.home-assistant.tool_timeout_sec={MCP_TIMEOUT_SECONDS}']
 
 
+def extra_mcp_args():
+    for candidate in (ROOT/'google_home_mcp.json', ROOT.parent/'google_home_mcp.json', Path.home()/'spoofoogle/app/google_home_mcp.json'):
+        try:
+            if not candidate.is_file(): continue
+            data=json.loads(candidate.read_text(encoding='utf-8-sig'))
+            url=str(data.get('url') or '').strip()
+            if not url or data.get('enabled') is False: continue
+            name=str(data.get('name') or 'google-home').strip()
+            timeout=int(data.get('tool_timeout_sec') or 30)
+            return ['-c',f'mcp_servers.{name}.url={json.dumps(url)}','-c',f'mcp_servers.{name}.enabled=true','-c',f'mcp_servers.{name}.tool_timeout_sec={timeout}']
+        except (OSError,ValueError,TypeError):
+            continue
+    return []
+
+
 def command(output):
     return [executable(),'exec','--json','--ephemeral','--skip-git-repo-check',
         '--sandbox','read-only','--cd',str(WORKSPACE),
         '-c','approval_policy="never"','-c','forced_login_method="chatgpt"','-c','model_reasoning_effort='+json.dumps(load_agent_preferences(ROOT)['reasoning_effort']),
         '-c','web_search="live"',
         *(['--model',selected_model()] if selected_model() else []),
-        *disabled_mcp_args(),*home_mcp_args(),
+        *disabled_mcp_args(),*home_mcp_args(),*extra_mcp_args(),
         '--output-last-message',str(output),'-']
 
 

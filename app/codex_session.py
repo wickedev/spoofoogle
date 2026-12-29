@@ -11,7 +11,7 @@ import time
 
 class Session:
     def __init__(self):
-        from codex_backend import executable,WORKSPACE,disabled_mcp_args,home_mcp_args
+        from codex_backend import executable,WORKSPACE,disabled_mcp_args,home_mcp_args,extra_mcp_args
         self.workspace=WORKSPACE
         self.messages=queue.Queue()
         self.write_lock=threading.Lock()
@@ -23,7 +23,7 @@ class Session:
         self.process=subprocess.Popen([executable(),'app-server','--stdio',
             '-c','approval_policy="never"','-c','model_reasoning_effort="low"','-c','forced_login_method="chatgpt"',
             '-c','web_search="live"',*disabled_mcp_args(),
-            *home_mcp_args()],
+            *home_mcp_args(),*extra_mcp_args()],
             stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
             cwd=WORKSPACE,env={k:v for k,v in os.environ.items() if k not in ('OPENAI_API_KEY','DEEPSEEK_API_KEY','CODEX_ACCESS_TOKEN')},creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         def read():
