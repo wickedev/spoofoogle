@@ -268,7 +268,7 @@ def match_fast_command(question):
     if re.search(r'리모컨', clean):
         streamer = next((d for d in items if '스트리머' in d['name'] or 'streamer' in d['name'].lower()), None)
         if streamer is not None:
-            if re.search(r'(찾아|찾기|어디|울려|벨|소리\s*내)', clean):
+            if re.search(r'(찾아|찾기|어디|어딨|울려|벨|소리\s*내)', clean):
                 return (streamer['name'], 'locate', True, '리모컨 벨을 울립니다.')
             if re.search(r'(멈춰|중지|꺼|조용|무음)', clean):
                 return (streamer['name'], 'locate', False, '리모컨 벨을 껐습니다.')
