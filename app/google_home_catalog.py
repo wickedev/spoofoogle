@@ -267,10 +267,6 @@ def match_fast_command(question):
     # Skip multi-clause or conditional utterances; let GPT handle those.
     if any(sep in text for sep in ('그리고', '하고', '그다음', '이랑', '랑 ', '후에', '전에', '만약', '?')):
         return None
-    items = [d for d in devices() if d.get('online') is not False and d.get('name')]
-    if not items:
-        return None
-
     clean = re.sub(r'[.!,]+$', '', text).strip()
 
     # Mac screen fast-path: "맥 화면 꺼/켜/깨워/잠가", "맥 모니터 꺼/켜", "모니터 꺼/켜"
@@ -287,6 +283,10 @@ def match_fast_command(question):
                 return ('mac-screen', 'mac_display_power', {'action': 'wake'}, '맥 화면을 켰습니다.')
             if v.startswith('잠'):
                 return ('mac-screen', 'mac_display_power', {'action': 'lock'}, '맥 화면을 잠갔습니다.')
+
+    items = [d for d in devices() if d.get('online') is not False and d.get('name')]
+    if not items:
+        return None
 
     # All-lights on/off: "조명 전부 켜/꺼", "불 다 켜/꺼", "모든 조명 켜/꺼", "전부 켜"
     m_lights = re.fullmatch(
