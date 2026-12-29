@@ -51,7 +51,7 @@ def short_unresolved_action(question,language='pl'):
     for polite in policy['politeness']:
         prefix=normalize(polite).split()
         if words[:len(prefix)]==prefix:words=words[len(prefix):];break
-    return bool(words) and any(words[:len(normalize(verb).split())]==normalize(verb).split() for verb in policy['control_verbs'])
+    return bool(words) and any(words[:len(parts)]==parts or (language=='ko' and words[-len(parts):]==parts) for verb in policy['control_verbs'] for parts in (normalize(verb).split(),))
 
 
 def answer(question, history=None, retry_transcription=None):
