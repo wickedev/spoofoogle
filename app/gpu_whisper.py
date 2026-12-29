@@ -1,4 +1,4 @@
-"""Optional PyTorch CUDA Whisper backend for GPU hosts (e.g. DGX Spark GB10).
+"""Optional PyTorch CUDA Whisper backend (openai-whisper) for GPU hosts like DGX Spark.
 
 Falls back cleanly to faster-whisper CPU when CUDA or local GPU weights are absent.
 """
@@ -18,21 +18,13 @@ class Segment:
 
 
 class TorchGpuWhisperModel:
-    def __init__(self, model_dir):
+    def __init__(self, weights_path):
         import torch
-        from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
+        import whisper
 
         self.device = 'cuda'
-        self.dtype = torch.float16
-        self.processor = AutoProcessor.from_pretrained(str(model_dir), local_files_only=True)
-        self.model = AutoModelForSpeechSeq2Seq.from_pretrained(
-            str(model_dir),
-            dtype=self.dtype,
-            low_cpu_mem_usage=True,
-            local_files_only=True,
-        ).to(self.device)
-        self.model.eval()
-        logging.info('[gpu-whisper] loaded %s on %s (%s)', model_dir.name, self.device, torch.cuda.get_device_name(0))
+        self.model = whisper.load_model(str(weights_path), device=self.device)
+        logging.info('[gpu-whisper] loaded %s on %s (%s)', weights_path.name, self.device, torch.cuda.get_device_name(0))
 
     def transcribe(
         self,
@@ -51,37 +43,49 @@ class TorchGpuWhisperModel:
         import torch
 
         audio = np.asarray(pcm, dtype=np.float32)
-        duration = round(len(audio) / 16000.0, 3) if len(audio) else 0.0
-        inputs = self.processor(audio, sampling_rate=16000, return_tensors='pt')
-        input_features = inputs.input_features.to(self.device, dtype=self.dtype)
-
-        gen_kwargs = {
-            'max_new_tokens': max(1, min(int(max_new_tokens or 128), 256)),
-            'num_beams': max(1, min(int(beam_size or 1), 5)),
-            'do_sample': False,
+        options = {
+            'fp16': True,
+            'beam_size': max(1, min(int(beam_size or 1), 5)),
+            'temperature': 0.0,
+            'condition_on_previous_text': bool(condition_on_previous_text),
+            'without_timestamps': True,
         }
         if language:
-            gen_kwargs['language'] = language
-            gen_kwargs['task'] = 'transcribe'
+            options['language'] = language
+        if initial_prompt:
+            options['initial_prompt'] = initial_prompt
 
         with torch.inference_mode():
-            predicted_ids = self.model.generate(input_features, **gen_kwargs)
+            result = self.model.transcribe(audio, **options)
 
-        text = self.processor.batch_decode(predicted_ids, skip_special_tokens=True)[0].strip()
-        if not text:
-            return [], None
-        return [Segment(text=text, start=0.0, end=duration)], None
+        segments = []
+        for seg in result.get('segments') or []:
+            text = (seg.get('text') or '').strip()
+            if not text:
+                continue
+            segments.append(
+                Segment(
+                    text=text,
+                    start=float(seg.get('start', 0.0)),
+                    end=float(seg.get('end', 0.0)),
+                    avg_logprob=float(seg.get('avg_logprob', -0.2)),
+                    no_speech_prob=float(seg.get('no_speech_prob', 0.01)),
+                    compression_ratio=float(seg.get('compression_ratio', 1.0)),
+                )
+            )
+        return segments, None
 
 
 def try_load(models_root):
     model_dir = Path(models_root) / 'whisper-gpu'
-    if not (model_dir / 'config.json').is_file():
+    weights = model_dir / 'large-v3-turbo.pt'
+    if not weights.is_file():
         return None
     try:
         import torch
         if not torch.cuda.is_available():
             return None
-        return TorchGpuWhisperModel(model_dir)
+        return TorchGpuWhisperModel(weights)
     except Exception:
         logging.warning('[gpu-whisper] unavailable, falling back to CPU faster-whisper', exc_info=True)
         return None
