@@ -53,18 +53,28 @@ class Engine:
             from codex_session import warm
             warm()
         self.header = (SOURCE / 'mic_flac_header.bin').read_bytes()
-        self.whisper_model_name=load_speech_preferences(ROOT)['whisper_model']
-        model_path=ROOT.parent/'models'/('whisper-'+self.whisper_model_name)
-        self.model = WhisperModel(str(model_path), device='cpu', compute_type='int8',
-                                  local_files_only=True, cpu_threads=max(1,min(4,os.cpu_count() or 1)))
+        prefs=load_speech_preferences(ROOT)
+        self.whisper_model_name=prefs['whisper_model']
+        from gpu_whisper import try_load as try_load_gpu_whisper
+        gpu_model=try_load_gpu_whisper(ROOT.parent/'models')
+        if gpu_model is not None:
+            self.model=gpu_model;self.using_gpu_whisper=True
+        else:
+            model_path=ROOT.parent/'models'/('whisper-'+self.whisper_model_name)
+            self.model = WhisperModel(str(model_path), device='cpu', compute_type='int8',
+                                      local_files_only=True, cpu_threads=max(1,min(4,os.cpu_count() or 1)))
+            self.using_gpu_whisper=False
         # Load inference kernels and the local VAD before accepting voice turns.
         import numpy as np
         silence=np.zeros(16000,dtype='float32')
-        warm_segments,_=self.model.transcribe(silence,language=transcription_language(load_speech_preferences(ROOT)),beam_size=1,
+        warm_segments,_=self.model.transcribe(silence,language=transcription_language(prefs),beam_size=1,
             max_new_tokens=1,temperature=0,compression_ratio_threshold=None,
             log_prob_threshold=None,vad_filter=False)
         list(warm_segments)
         get_speech_timestamps(silence,sampling_rate=16000)
+        if prefs.get('speech_delivery_mode')=='streamed':
+            from filler_streaming import warm_fillers
+            warm_fillers(self.speech_worker,language=prefs.get('speech_language','ko'),voice_id=prefs.get('piper_voice'),speed=prefs.get('piper_speed',1.0))
         self.memory = ConversationMemory(max_turns=4, idle_timeout=300)
         self._closed = False
         from configuration_contract import Observer
@@ -135,7 +145,7 @@ class Engine:
             try:
                 enforce_selection()
                 desired_model=load_speech_preferences(ROOT)['whisper_model']
-                if desired_model!=getattr(self,'whisper_model_name','base'):
+                if not getattr(self,'using_gpu_whisper',False) and desired_model!=getattr(self,'whisper_model_name','base'):
                     candidate_path=ROOT.parent/'models'/('whisper-'+desired_model)
                     candidate=WhisperModel(str(candidate_path),device='cpu',compute_type='int8',local_files_only=True,cpu_threads=max(1,min(4,os.cpu_count() or 1)))
                     self.model=candidate;self.whisper_model_name=desired_model
@@ -250,6 +260,10 @@ class Engine:
                     ending=command_matches(ROOT,'conversation_end',question)
                     from native_timer_probe import consume as consume_native_timer_probe, ProbeClaimed
                     native_probe=consume_native_timer_probe(question,ROOT) if not uncertain else None
+                    settings=load_speech_preferences(ROOT)
+                    worker=getattr(self,'speech_worker',None)
+                    defer_streamed_answer=False
+                    retry_transcription_fn=None
                     if native_probe:
                         response=''
                     elif uncertain:
@@ -292,12 +306,70 @@ class Engine:
                             question=candidate
                             ending=command_matches(ROOT,'conversation_end',question)
                             return candidate
-                        try:
-                            check_cancelled()
-                            response = answer(question, history=history,retry_transcription=retry_transcription)
-                        except ProbeClaimed:
+                        retry_transcription_fn=retry_transcription
+                        if settings.get('speech_delivery_mode')=='streamed' and callable(getattr(worker,'chunks',None)):
+                            defer_streamed_answer=True
                             response=''
+                        else:
+                            try:
+                                check_cancelled()
+                                response = answer(question, history=history,retry_transcription=retry_transcription)
+                            except ProbeClaimed:
+                                response=''
                 report['processing_keepalive_pings']=heartbeat.pings
+                if defer_streamed_answer:
+                    import numpy as np
+                    from filler_streaming import pick_filler, get_filler_chunk
+                    from native_s3_streaming import send_chunks
+                    from speaker_echo import remember_duration
+                    filler_text=pick_filler(question,settings.get('speech_language','ko'))
+                    answer_box={'response':'','error':None,'done':threading.Event()}
+                    def _run_answer():
+                        try:
+                            answer_box['response']=answer(question,history=history,retry_transcription=retry_transcription_fn)
+                        except ProbeClaimed:
+                            answer_box['response']=''
+                        except Exception as exc:
+                            answer_box['error']=exc
+                        finally:
+                            answer_box['done'].set()
+                    threading.Thread(target=_run_answer,name='streamed-answer-dispatch',daemon=True).start()
+                    echo_origin=time.time();previous_duration=0.
+                    def remember_stream(duration):
+                        nonlocal previous_duration
+                        until=max(echo_origin+duration,time.time()+duration-previous_duration)
+                        previous_duration=duration
+                        try:remember_duration(ROOT,filler_text+' '+answer_box['response'],until-echo_origin,now=echo_origin)
+                        except Exception:logging.debug('[speaker-echo] streamed registration skipped',exc_info=True)
+                    def _combined_chunks():
+                        filler_chunk=get_filler_chunk(worker,filler_text,settings.get('piper_voice'),speed=settings.get('piper_speed',1.0))
+                        sample_rate=24000
+                        if filler_chunk is not None:
+                            sample_rate=filler_chunk[1]
+                            yield filler_chunk
+                        while not answer_box['done'].wait(timeout=0.25):
+                            check_cancelled()
+                        checkpoint('answer_dispatch')
+                        if answer_box['error'] is not None:
+                            logging.error('[native-bot] streamed answer failed: %s',answer_box['error'])
+                            final_text=system_message(ROOT,'response_timeout')
+                        else:
+                            final_text=answer_box['response'] or ''
+                        if final_text:
+                            yield np.zeros(int(sample_rate*0.25),dtype=np.float32),sample_rate
+                            for chunk in worker.chunks(final_text):
+                                yield chunk
+                    report['streamed_audio']=send_chunks(tracked,stream,_combined_chunks(),text=filler_text,
+                        processing_started=True,on_duration=remember_stream)
+                    response=answer_box['response']
+                    checkpoint('tts_stream_submission')
+                    report['times_seconds']['tts']=report['times_seconds']['tts_stream_submission']
+                    report['tts_voice']=getattr(worker,'voice_id',None)
+                    logging.info('[native-bot] answer_chars=%s (streamed+filler)', len(response))
+                    if not tracked.terminal_sent:raise RuntimeError('Streamed audio has no terminal marker')
+                    report['delivery']='submitted';report['speech_delivery_mode']='streamed'
+                    if question and response:self.memory.add(question,response)
+                    return
                 if native_probe:
                     message,timer_id=native_probe
                     report['native_timer_operation']='create' if b'timer.CREATE_TIMER' in message else 'remove'
