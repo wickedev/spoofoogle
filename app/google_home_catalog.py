@@ -264,6 +264,15 @@ def match_fast_command(question):
 
     clean = re.sub(r'[.!,]+$', '', text).strip()
 
+    # Remote finder: "리모컨 찾아줘 / 어디 있어 / 울려줘 / 소리 꺼줘" -> 구글스트리머 locate
+    if re.search(r'리모컨', clean):
+        streamer = next((d for d in items if '스트리머' in d['name'] or 'streamer' in d['name'].lower()), None)
+        if streamer is not None:
+            if re.search(r'(찾아|찾기|어디|울려|벨|소리\s*내)', clean):
+                return (streamer['name'], 'locate', True, '리모컨 벨을 울립니다.')
+            if re.search(r'(멈춰|중지|꺼|조용|무음)', clean):
+                return (streamer['name'], 'locate', False, '리모컨 벨을 껐습니다.')
+
     # Volume commands: "<target> 볼륨/소리 올려/내려/<num>"
     m_vol = re.fullmatch(r'(.+?)\s*(?:볼륨|소리)(?:을|를)?\s*(?:(\d+)(?:으로|로)?(?:\s*(?:맞춰|맞춰줘|설정|설정해줘|해줘|해))?|(올려|올려줘|키워|키워줘|높여|높여줘)|(내려|내려줘|줄여|줄여줘|낮춰|낮춰줘)|(음소거|꺼|꺼줘))', clean)
     if m_vol:
