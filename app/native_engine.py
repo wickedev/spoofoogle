@@ -313,7 +313,9 @@ class Engine:
                             ending=command_matches(ROOT,'conversation_end',question)
                             return candidate
                         retry_transcription_fn=retry_transcription
-                        if settings.get('speech_delivery_mode')=='streamed' and callable(getattr(worker,'chunks',None)):
+                        from google_home_catalog import match_fast_command
+                        is_fast_path=match_fast_command(question) is not None
+                        if settings.get('speech_delivery_mode')=='streamed' and callable(getattr(worker,'chunks',None)) and not is_fast_path:
                             defer_streamed_answer=True
                             response=''
                         else:

@@ -171,3 +171,141 @@ def whisper_hint():
     if names:
         parts.append('기기: ' + ', '.join(names))
     return '. '.join(parts)
+
+
+def call_control(device_name, command, value, timeout=15):
+    url = _config_url()
+    if not url:
+        return None
+    _, sid = _mcp_post(
+        url,
+        {
+            'jsonrpc': '2.0',
+            'id': 1,
+            'method': 'initialize',
+            'params': {
+                'protocolVersion': '2025-03-26',
+                'capabilities': {},
+                'clientInfo': {'name': 'spoofoogle-fastpath', 'version': '1'},
+            },
+        },
+        timeout=timeout,
+    )
+    try:
+        _mcp_post(url, {'jsonrpc': '2.0', 'method': 'notifications/initialized', 'params': {}}, session_id=sid, timeout=5)
+    except Exception:
+        pass
+    resp, _ = _mcp_post(
+        url,
+        {
+            'jsonrpc': '2.0',
+            'id': 2,
+            'method': 'tools/call',
+            'params': {
+                'name': 'control_device',
+                'arguments': {'device': device_name, 'command': command, 'value': value},
+            },
+        },
+        session_id=sid,
+        timeout=timeout,
+    )
+    result = resp.get('result') or {}
+    structured = result.get('structuredContent')
+    if isinstance(structured, dict):
+        return structured
+    for item in result.get('content') or []:
+        if item.get('type') == 'text':
+            try:
+                parsed = json.loads(item['text'])
+                if isinstance(parsed, dict):
+                    return parsed
+            except ValueError:
+                pass
+    return None
+
+
+def _norm(text):
+    import re
+    return re.sub(r'[^0-9a-zA-Z가-힣]+', '', (text or '').lower())
+
+
+def match_fast_command(question):
+    """Match unambiguous single-device Korean power/volume commands against live devices."""
+    import re
+    text = (question or '').strip()
+    if not text or len(text) > 40:
+        return None
+    # Skip multi-clause or conditional utterances; let GPT handle those.
+    if any(sep in text for sep in ('그리고', '하고', '그다음', '이랑', '랑 ', '후에', '전에', '만약', '?')):
+        return None
+    items = [d for d in devices() if d.get('online') is not False and d.get('name')]
+    if not items:
+        return None
+
+    clean = re.sub(r'[.!,]+$', '', text).strip()
+
+    # Volume commands: "<target> 볼륨/소리 올려/내려/<num>"
+    m_vol = re.fullmatch(r'(.+?)\s*(?:볼륨|소리)(?:을|를)?\s*(?:(\d+)(?:으로|로)?(?:\s*(?:맞춰|맞춰줘|설정|설정해줘|해줘|해))?|(올려|올려줘|키워|키워줘|높여|높여줘)|(내려|내려줘|줄여|줄여줘|낮춰|낮춰줘)|(음소거|꺼|꺼줘))', clean)
+    if m_vol:
+        raw_target, num, up, down, mute = m_vol.groups()
+        dev = _resolve_target(raw_target, items)
+        if dev is None:
+            return None
+        if num is not None:
+            val = max(0, min(100, int(num)))
+            return (dev['name'], 'volume', val, f"{dev['name']} 볼륨을 {val}로 설정했습니다.")
+        if up:
+            return (dev['name'], 'volume_change', 10, f"{dev['name']} 볼륨을 올렸습니다.")
+        if down:
+            return (dev['name'], 'volume_change', -10, f"{dev['name']} 볼륨을 내렸습니다.")
+        if mute:
+            return (dev['name'], 'mute', True, f"{dev['name']} 음소거했습니다.")
+
+    # Power commands: "<target> (불) 켜/꺼"
+    m_pwr = re.fullmatch(r'(.+?)(?:\s*(?:불|전원|조명))?(?:을|를)?\s*(켜|켜줘|켜 줘|틀어|틀어줘|꺼|꺼줘|꺼 줘)', clean)
+    if m_pwr:
+        raw_target, verb = m_pwr.groups()
+        dev = _resolve_target(raw_target, items)
+        if dev is None:
+            return None
+        turn_on = verb.startswith(('켜', '틀'))
+        return (dev['name'], 'power', turn_on, f"{dev['name']} {'켰습니다' if turn_on else '껐습니다'}.")
+
+    return None
+
+
+def _resolve_target(raw_target, items):
+    target = _norm(raw_target)
+    if not target:
+        return None
+    if target in ('tv', '티비', '텔레비전'):
+        exact_tv = [d for d in items if _norm(d['name']) == 'tv']
+        if len(exact_tv) == 1:
+            return exact_tv[0]
+    exact = [d for d in items if _norm(d['name']) == target]
+    if len(exact) == 1:
+        return exact[0]
+    # Strip trailing room prefix if user said "침실 천장등" -> matches "천장등" in room "침실"
+    room_name = [d for d in items if _norm(d.get('room', '') + d['name']) == target]
+    if len(room_name) == 1:
+        return room_name[0]
+    return None
+
+
+def try_fast_command(question):
+    matched = match_fast_command(question)
+    if not matched:
+        return None
+    device_name, command, value, reply = matched
+    started = time.monotonic()
+    try:
+        res = call_control(device_name, command, value)
+    except Exception:
+        logging.warning('[google-home-fastpath] control failed for %s', device_name, exc_info=True)
+        return None
+    if isinstance(res, dict) and res.get('ok') is True:
+        logging.info('[google-home-fastpath] %s %s=%s ok in %.2fs', device_name, command, value, time.monotonic() - started)
+        return reply
+    logging.info('[google-home-fastpath] fallback to AI for %s: %s', device_name, res)
+    return None
+
