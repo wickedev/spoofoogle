@@ -18,6 +18,7 @@ SAMPLES={
  'es':('reproduce Example Artist en este altavoz','detén la música','pausa la música','qué luces están encendidas','apaga la luz','y','por qué el cielo es azul','por qué la lámpara está apagada'),
  'it':('riproduci Example Artist su questo altoparlante','ferma la musica','metti in pausa la musica','quali luci sono accese','spegni la luce','e','perché il cielo è blu','perché la lampada è spenta'),
  'nl':('speel Example Artist op deze luidspreker','stop de muziek','pauzeer de muziek','welke lampen zijn aan','doe het licht uit','en','waarom is de hemel blauw','waarom is de lamp donker'),
+ 'ko':('이 스피커에서 Example Artist 재생해줘','음악 멈춰','음악 일시정지','어떤 불 켜져 있어','불 꺼줘','그리고','왜 하늘이 파래','왜 불이 꺼져 있어'),
 }
 class MultilingualAssistantTests(unittest.TestCase):
  def setUp(self):
