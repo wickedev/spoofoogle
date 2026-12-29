@@ -273,9 +273,12 @@ def match_fast_command(question):
 
     clean = re.sub(r'[.!,]+$', '', text).strip()
 
-    # Mac screen fast-path: "맥 화면 꺼/켜/깨워/잠가", "맥 모니터 꺼/켜"
+    # Mac screen fast-path: "맥 화면 꺼/켜/깨워/잠가", "맥 모니터 꺼/켜", "모니터 꺼/켜"
     if _extra_server_url('mac-screen'):
-        m_mac = re.fullmatch(r'(?:맥|맥미니|맥 미니|컴퓨터)\s*(?:화면|모니터)?(?:을|를)?\s*(꺼|꺼줘|꺼 줘|끄기|켜|켜줘|켜 줘|켜기|깨워|깨워줘|잠가|잠가줘|잠금)', clean)
+        m_mac = re.fullmatch(
+            r'(?:(?:맥|맥미니|맥 미니|맥북|컴퓨터)\s*(?:화면|모니터|디스플레이)?|(?:모니터|화면|디스플레이))(?:을|를)?\s*(?:좀\s*)?(꺼|꺼줘|꺼 줘|꺼주세요|꺼 주세요|끄기|켜|켜줘|켜 줘|켜주세요|켜 주세요|켜기|깨워|깨워줘|깨워 줘|잠가|잠가줘|잠가 줘|잠가주세요|잠금)',
+            clean,
+        )
         if m_mac:
             v = m_mac.group(1)
             if v.startswith(('꺼', '끄')):
