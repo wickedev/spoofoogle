@@ -345,8 +345,9 @@ class Engine:
                         filler_chunk=get_filler_chunk(worker,filler_text,settings.get('piper_voice'),speed=settings.get('piper_speed',1.0))
                         sample_rate=24000
                         if filler_chunk is not None:
-                            sample_rate=filler_chunk[1]
-                            yield filler_chunk
+                            filler_pcm,sample_rate=filler_chunk
+                            # Trailing silence flushes the last Opus/Ogg page before waiting on AI.
+                            yield np.concatenate([filler_pcm,np.zeros(int(sample_rate*0.4),dtype=np.float32)]),sample_rate
                         while not answer_box['done'].wait(timeout=0.25):
                             check_cancelled()
                         checkpoint('answer_dispatch')
@@ -356,7 +357,6 @@ class Engine:
                         else:
                             final_text=answer_box['response'] or ''
                         if final_text:
-                            yield np.zeros(int(sample_rate*0.25),dtype=np.float32),sample_rate
                             for chunk in worker.chunks(final_text):
                                 yield chunk
                     report['streamed_audio']=send_chunks(tracked,stream,_combined_chunks(),text=filler_text,
