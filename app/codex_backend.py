@@ -107,11 +107,14 @@ def answer(question,history=None):
     if not standalone:refresh_in_background()
     fresh_states=prefetch_states(question) if not standalone else None
     from agent_context import effective
+    from google_home_catalog import devices as google_home_devices
     effective_context=effective(ROOT)
     voice_device=effective_context['current_voice_device']
+    gh_devices=google_home_devices()
     prompt=json.dumps({'local_time':local_time(ROOT).isoformat(),
         'local_clock':clock_context(ROOT),
         'known_entity_identities_not_live_states':context(question) if not standalone else [],
+        'google_home_devices':gh_devices,
         'fresh_ha_read_from_this_turn':fresh_states,
         'current_voice_device':voice_device,
         'configured_context':effective_context['configured_context'],

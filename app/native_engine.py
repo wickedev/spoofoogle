@@ -48,6 +48,8 @@ class Engine:
         self.speech_worker.warm()
         from ha_local_assist import warm as warm_local_assist
         warm_local_assist(ROOT)
+        from google_home_catalog import warm as warm_google_home_catalog
+        warm_google_home_catalog()
         backend_file=ROOT/'assistant_backend.json'
         if backend_file.exists() and json.loads(backend_file.read_text(encoding='utf-8-sig')).get('backend')=='codex':
             from codex_session import warm
@@ -197,9 +199,13 @@ class Engine:
                 # The Mini must receive processing feedback during STT too.
                 # A short/noisy utterance can make Whisper take longer than AI.
                 with ProcessingHeartbeat(tracked,stream) as heartbeat:
-                    segments, _ = self.model.transcribe(pcm, language=transcription_language(load_speech_preferences(ROOT)), beam_size=load_speech_preferences(ROOT)['whisper_beam_size'],
+                    stt_prefs=load_speech_preferences(ROOT)
+                    from google_home_catalog import whisper_hint as gh_whisper_hint
+                    dynamic_hint=gh_whisper_hint()
+                    effective_prompt=(stt_prefs['whisper_prompt']+' '+dynamic_hint).strip() if dynamic_hint else stt_prefs['whisper_prompt']
+                    segments, _ = self.model.transcribe(pcm, language=transcription_language(stt_prefs), beam_size=stt_prefs['whisper_beam_size'],
                         temperature=0, max_new_tokens=128, condition_on_previous_text=False,
-                        initial_prompt=load_speech_preferences(ROOT)['whisper_prompt'],
+                        initial_prompt=effective_prompt,
                         vad_filter=False)
                     segments = list(segments)
                     check_cancelled()
