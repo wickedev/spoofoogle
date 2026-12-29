@@ -66,16 +66,33 @@ def extra_mcp_args():
         try:
             if not candidate.is_file(): continue
             data=json.loads(candidate.read_text(encoding='utf-8-sig'))
+            if data.get('enabled') is False: continue
+            servers=[]
             url=str(data.get('url') or '').strip()
-            if not url or data.get('enabled') is False: continue
-            name=str(data.get('name') or 'google-home').strip()
-            timeout=int(data.get('tool_timeout_sec') or 30)
-            return [
-                '-c',f'mcp_servers.{name}.url={json.dumps(url)}',
-                '-c',f'mcp_servers.{name}.enabled=true',
-                '-c',f'mcp_servers.{name}.tool_timeout_sec={timeout}',
-                '-c',f'mcp_servers.{name}.tools.control_device.approval_mode="approve"',
-            ]
+            if url:
+                servers.append({
+                    'name': str(data.get('name') or 'google-home').strip(),
+                    'url': url,
+                    'tool_timeout_sec': int(data.get('tool_timeout_sec') or 30),
+                    'approve_tools': data.get('approve_tools') or ['control_device'],
+                })
+            for item in data.get('extra_servers') or []:
+                if isinstance(item,dict) and item.get('enabled') is not False and str(item.get('url') or '').strip():
+                    servers.append(item)
+            args=[]
+            for srv in servers:
+                name=str(srv.get('name') or '').strip()
+                srv_url=str(srv.get('url') or '').strip()
+                if not name or not srv_url: continue
+                timeout=int(srv.get('tool_timeout_sec') or 30)
+                args.extend([
+                    '-c',f'mcp_servers.{name}.url={json.dumps(srv_url)}',
+                    '-c',f'mcp_servers.{name}.enabled=true',
+                    '-c',f'mcp_servers.{name}.tool_timeout_sec={timeout}',
+                ])
+                for tool_name in srv.get('approve_tools') or []:
+                    args.extend(['-c',f'mcp_servers.{name}.tools.{tool_name}.approval_mode="approve"'])
+            return args
         except (OSError,ValueError,TypeError):
             continue
     return []
