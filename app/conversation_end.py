@@ -6,6 +6,7 @@ DEFAULT_PHRASES=json.loads((Path(__file__).parent/'assets/local_commands/pl.json
 
 def normalize(text):
     text=''.join(c for c in unicodedata.normalize('NFKD',text.casefold().replace('ł','l')) if not unicodedata.combining(c))
+    text=unicodedata.normalize('NFC',text)
     return ' '.join(re.findall(r'[^\W_]+',text))
 def matches(text,phrases=DEFAULT_PHRASES):
     if not isinstance(text,str):return False

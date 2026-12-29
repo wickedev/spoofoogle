@@ -1,0 +1,67 @@
+{
+  "sentences": {
+    "language": "ko",
+    "intents": {
+      "HassMediaSearchAndPlay": {
+        "data": [
+          {
+            "sentences": [
+              "이 스피커에서 {search_query} 재생해줘",
+              "여기서 {search_query} 틀어줘",
+              "{search_query} 음악 틀어줘"
+            ],
+            "slots": {
+              "media_class": "artist"
+            }
+          }
+        ]
+      }
+    },
+    "lists": {
+      "search_query": {
+        "wildcard": true
+      }
+    }
+  },
+  "responses": {
+    "ambiguous": "같은 이름의 아티스트가 여러 명 있습니다. 조금 더 구체적으로 말씀해 주세요.",
+    "playing": "{artist} 음악을 재생합니다.",
+    "unconfirmed": "재생 요청을 보냈지만 스피커에서 아직 재생이 확인되지 않았습니다.",
+    "dispatch_error": "재생이 시작되었는지 확인할 수 없습니다. 스피커를 확인해 주세요.",
+    "search_error": "Music Assistant가 음악 검색에 응답하지 않았습니다.",
+    "stopped": "재생을 중지했습니다.",
+    "paused": "재생을 일시정지했습니다.",
+    "inactive": "음악이 이미 멈춰 있습니다.",
+    "control_unconfirmed": "명령을 보냈지만 스피커에서 중지가 아직 확인되지 않았습니다.",
+    "control_error": "재생이 중지되었는지 확인할 수 없습니다. 스피커를 확인해 주세요.",
+    "control_unavailable": "Home Assistant에서 스피커를 사용할 수 없습니다.",
+    "control_missing": "이 스피커에 설정된 Home Assistant 미디어 플레이어가 없습니다."
+  },
+  "label": "한국어",
+  "controls": {
+    "language": "ko",
+    "settings": {
+      "ignore_whitespace": true
+    },
+    "intents": {
+      "HassMediaStop": {
+        "data": [
+          {
+            "sentences": [
+              "(음악|재생) (멈춰|중지|꺼줘)"
+            ]
+          }
+        ]
+      },
+      "HassMediaPause": {
+        "data": [
+          {
+            "sentences": [
+              "(음악|재생) 일시정지"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

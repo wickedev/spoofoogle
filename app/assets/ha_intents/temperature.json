@@ -63,6 +63,15 @@
         "fahrenheit": "graden Fahrenheit"
       },
       "decimal_separator": ","
+    },
+    "ko": {
+      "answer": "현재 온도는 {unit} {value}도입니다.",
+      "unavailable": "온도 센서를 현재 사용할 수 없습니다.",
+      "units": {
+        "celsius": "섭씨",
+        "fahrenheit": "화씨"
+      },
+      "decimal_separator": "."
     }
   }
 }

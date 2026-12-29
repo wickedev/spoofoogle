@@ -8,7 +8,7 @@ from conversation_end import normalize
 
 from timer_vocabulary import time_data,extra_numbers
 NUMBERS={};UNITS={}
-for language in ('en','de','fr','es','it','nl'):
+for language in ('en','de','fr','es','it','nl','ko'):
  units,numbers=time_data(language);UNITS.update(units);NUMBERS.update(numbers)
 NUMBERS.update(extra_numbers())
 
@@ -19,7 +19,7 @@ def number(words):
 
 
 def duration(text):
- words=normalize(text).split();pending=[];total=0;seen=False
+ words=re.sub(r'(\d+)([^\W\d_]+)',r'\1 \2',normalize(text)).split();pending=[];total=0;seen=False
  for word in words:
   if word in ('and','und','et','y','e','en') and not pending:continue
   if word in UNITS:
@@ -36,6 +36,7 @@ PATTERNS=(
  (r'(?:pon|configura|inicia) (?:un |el )?temporizador(?: para| de)?(?: (.*))?',r'(?:cancela|deten|para|apaga) (?:el |un )?temporizador(?: (.*))?',('cancela todos los temporizadores',),('cuanto tiempo queda','muestra los temporizadores')),
  (r'(?:imposta|avvia|metti) (?:un |il )?timer(?: per| di)?(?: (.*))?',r'(?:annulla|ferma|spegni) (?:il |un )?timer(?: (.*))?',('annulla tutti i timer',),('quanto tempo rimane','mostra i timer')),
  (r'(?:zet|start|stel) (?:een |de )?(?:timer|afteltimer)(?: voor| op)?(?: (.*))?',r'(?:annuleer|stop|verwijder) (?:de |een )?(?:timer|afteltimer)(?: (.*))?',('annuleer alle timers','stop alle timers'),('hoeveel tijd is er over','toon timers')),
+ (r'(?:타이머 (?!취소|중지|꺼줘|삭제)(.+?)(?: (?:설정|설정해줘|맞춰줘|시작|시작해줘))?|(.+?) 타이머(?: (?:설정|설정해줘|맞춰줘|시작|시작해줘))?)',r'타이머 (?:취소|중지|꺼줘|삭제)(?: (.*))?',('모든 타이머 취소','전체 타이머 취소','모든 타이머 삭제'),('타이머 목록','타이머 보여줘','타이머 얼마나 남았어','얼마나 남았어')),
 )
 
 
@@ -47,8 +48,8 @@ def parse(text,language=None,duration_parser=None):
   if text in list_commands:return 'list',{}
   match=re.fullmatch(create,text)
   if match:
-   tail=match[1] or '';name=''
-   for marker in (' named ',' called ',' namens ',' appele ',' llamado ',' chiamato ',' genaamd '):
+   tail=(match[1] if match[1] is not None else (match[2] if len(match.groups())>=2 and match[2] is not None else '')) or '';name=''
+   for marker in (' named ',' called ',' namens ',' appele ',' llamado ',' chiamato ',' genaamd ',' 이름 '):
     if marker in tail:tail,name=tail.split(marker,1);break
    seconds=(duration_parser or duration)(tail)
    return ('create',{'seconds':seconds,'name':name}) if seconds and len(name)<=60 else ('invalid',{})

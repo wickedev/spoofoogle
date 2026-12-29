@@ -140,6 +140,26 @@
       "timer_none_ringing": "Er gaat geen timer af.",
       "timers_cancelled": "Geannuleerde timers: {count}.",
       "timer_other_speaker": "Geen timer hier. Timer op: {owners}. Zeg annuleer de timer bij die luidspreker."
+    },
+    "ko": {
+      "response_timeout": "응답 시간이 너무 오래 걸렸습니다. 다시 시도하기 전에 기기 상태를 확인해 주세요.",
+      "repeat_unclear": "잘 이해하지 못했습니다. 다시 한번 말씀해 주세요.",
+      "command_unrecognized": "명령이나 기기를 인식하지 못했습니다. 조금 더 구체적으로 말씀해 주세요.",
+      "ha_action_unconfirmed": "Home Assistant에서 작업 실행을 확인하지 못했습니다.",
+      "ha_action_partial": "Home Assistant가 전체 요청을 완료하지 못했습니다.",
+      "ha_action_done": "Home Assistant 작업을 완료했습니다.",
+      "ha_no_spoken_response": "Home Assistant가 음성 응답을 반환하지 않았습니다.",
+      "ha_action_uncertain": "Home Assistant 작업 실행을 확인할 수 없어 자동으로 재시도하지 않습니다.",
+      "timer_stop_not_sent": "중지 명령을 보내지 않았습니다. 타이머가 있는 스피커에서 타이머 취소를 말씀해 주세요.",
+      "timers_unavailable": "현재 타이머를 사용할 수 없어 타이머를 설정하지 못했습니다.",
+      "timer_cancel_unconfirmed": "중지를 요청했지만 스피커에서 아직 확인되지 않았습니다",
+      "timer_elapsed": "시간 종료",
+      "timer_ringing": "울리는 중",
+      "timer_remaining_prefix": "남은 시간 ",
+      "timer_silenced": "알림 소리를 껐습니다.",
+      "timer_none_ringing": "울리고 있는 타이머가 없습니다.",
+      "timers_cancelled": "타이머 {count}개를 취소했습니다.",
+      "timer_other_speaker": "이 스피커에는 타이머가 없습니다. {owners}에 설정되어 있으니 해당 스피커에서 타이머 취소를 말씀해 주세요."
     }
   }
 }

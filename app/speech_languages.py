@@ -25,6 +25,9 @@ PROFILES={
  'nl':{'name':'Nederlands','english_name':'Dutch','voice':'nl_NL-pim-medium',
   'preview':'Hallo. Dit is een voorbeeld van de stem van je lokale assistent.',
   'prompt':'Huisbediening: doe het licht aan, doe het licht uit, zet een timer, wat is de temperatuur?'},
+ 'ko':{'name':'한국어','english_name':'Korean','voice':'ko_KR-kss-medium',
+  'preview':'안녕하세요. 로컬 홈 어시스턴트의 한국어 음성 샘플입니다.',
+  'prompt':'홈 어시스턴트 명령: 불 켜줘, 불 꺼줘, 타이머 설정해줘, 현재 온도가 몇 도야?'},
 }
 
 def normalize_language(value,allow_auto=False):
@@ -64,7 +67,8 @@ def duration_text(seconds,language):
   'fr':(('heure','heures'),('minute','minutes'),('seconde','secondes')),
   'es':(('hora','horas'),('minuto','minutos'),('segundo','segundos')),
   'it':(('ora','ore'),('minuto','minuti'),('secondo','secondi')),
-  'nl':(('uur','uur'),('minuut','minuten'),('seconde','seconden'))}
+  'nl':(('uur','uur'),('minuut','minuten'),('seconde','seconden')),
+  'ko':(('시간','시간'),('분','분'),('초','초'))}
  units=names.get(language,names['en']);remaining=max(0,int(round(seconds)));parts=[]
  for scale,forms in zip((3600,60,1),units):
   count,remaining=divmod(remaining,scale)
@@ -72,15 +76,15 @@ def duration_text(seconds,language):
  return ' '.join(parts) or '0 '+units[2][1]
 
 TIMER_MESSAGES={
- 'created':{'pl':'Ustawiono timer na {duration}.','en':'Timer set for {duration}.','de':'Timer auf {duration} gestellt.','fr':'Minuteur réglé pour {duration}.','es':'Temporizador configurado para {duration}.','it':'Timer impostato per {duration}.','nl':'Timer ingesteld op {duration}.'},
- 'remove_requested':{'pl':'Wysyłam polecenie wyłączenia timera.','en':'Sending the request to stop the timer.','de':'Ich sende den Befehl zum Stoppen des Timers.','fr':'J’envoie la demande d’arrêt du minuteur.','es':'Envío la orden para detener el temporizador.','it':'Invio il comando per fermare il timer.','nl':'Ik stuur de opdracht om de timer te stoppen.'},
- 'set':{'pl':'Timer ustawiony.','en':'Timer set.','de':'Timer gestellt.','fr':'Minuteur réglé.','es':'Temporizador configurado.','it':'Timer impostato.','nl':'Timer ingesteld.'},
- 'cancelled':{'pl':'Timer anulowany.','en':'Timer cancelled.','de':'Timer abgebrochen.','fr':'Minuteur annulé.','es':'Temporizador cancelado.','it':'Timer annullato.','nl':'Timer geannuleerd.'},
- 'duration_needed':{'pl':'Na jaki czas ustawić timer? Podaj liczbę i jednostkę.','en':'How long should the timer run? Say a number and a unit.','de':'Für wie lange? Nenne eine Zahl und eine Zeiteinheit.','fr':'Pour combien de temps ? Indiquez un nombre et une unité.','es':'¿Durante cuánto tiempo? Indica un número y una unidad.','it':'Per quanto tempo? Indica un numero e un’unità.','nl':'Voor hoe lang? Noem een getal en een tijdseenheid.'},
- 'none':{'pl':'Nie ma aktywnych timerów.','en':'There are no active timers.','de':'Es gibt keine aktiven Timer.','fr':'Aucun minuteur actif.','es':'No hay temporizadores activos.','it':'Non ci sono timer attivi.','nl':'Er zijn geen actieve timers.'},
- 'not_found':{'pl':'Nie ma takiego aktywnego timera.','en':'There is no matching active timer.','de':'Kein passender aktiver Timer gefunden.','fr':'Aucun minuteur actif correspondant.','es':'No hay un temporizador activo con ese nombre.','it':'Non c’è un timer attivo con quel nome.','nl':'Er is geen bijbehorende actieve timer.'},
- 'ambiguous':{'pl':'Jest kilka timerów. Podaj nazwę lub powiedz: anuluj wszystkie timery.','en':'There are several timers. Say a name or cancel all timers.','de':'Es gibt mehrere Timer. Nenne einen Namen oder sage: alle Timer abbrechen.','fr':'Il y a plusieurs minuteurs. Indiquez un nom ou annulez tous les minuteurs.','es':'Hay varios temporizadores. Indica un nombre o cancela todos.','it':'Ci sono più timer. Indica un nome o annullali tutti.','nl':'Er zijn meerdere timers. Noem een naam of annuleer alle timers.'},
- 'clarify':{'pl':'Nie rozpoznałam polecenia timera. Powiedz: ustaw timer, anuluj timer albo ile zostało.','en':'I did not recognize the timer command. Say set a timer, cancel the timer, or how much time is left.','de':'Timer-Befehl nicht erkannt. Sage: Timer stellen, Timer abbrechen oder wie viel Zeit bleibt.','fr':'Commande non reconnue. Dites : régler un minuteur, annuler le minuteur ou combien de temps reste-t-il.','es':'No reconocí la orden. Di: pon un temporizador, cancela el temporizador o cuánto tiempo queda.','it':'Comando non riconosciuto. Di: imposta un timer, annulla il timer o quanto tempo rimane.','nl':'Timeropdracht niet herkend. Zeg: zet een timer, annuleer de timer of hoeveel tijd is er over.'},
+ 'created':{'pl':'Ustawiono timer na {duration}.','en':'Timer set for {duration}.','de':'Timer auf {duration} gestellt.','fr':'Minuteur réglé pour {duration}.','es':'Temporizador configurado para {duration}.','it':'Timer impostato per {duration}.','nl':'Timer ingesteld op {duration}.','ko':'타이머를 {duration}으로 설정했습니다.'},
+ 'remove_requested':{'pl':'Wysyłam polecenie wyłączenia timera.','en':'Sending the request to stop the timer.','de':'Ich sende den Befehl zum Stoppen des Timers.','fr':'J’envoie la demande d’arrêt du minuteur.','es':'Envío la orden para detener el temporizador.','it':'Invio il comando per fermare il timer.','nl':'Ik stuur de opdracht om de timer te stoppen.','ko':'타이머 중지 요청을 보냅니다.'},
+ 'set':{'pl':'Timer ustawiony.','en':'Timer set.','de':'Timer gestellt.','fr':'Minuteur réglé.','es':'Temporizador configurado.','it':'Timer impostato.','nl':'Timer ingesteld.','ko':'타이머를 설정했습니다.'},
+ 'cancelled':{'pl':'Timer anulowany.','en':'Timer cancelled.','de':'Timer abgebrochen.','fr':'Minuteur annulé.','es':'Temporizador cancelado.','it':'Timer annullato.','nl':'Timer geannuleerd.','ko':'타이머를 취소했습니다.'},
+ 'duration_needed':{'pl':'Na jaki czas ustawić timer? Podaj liczbę i jednostkę.','en':'How long should the timer run? Say a number and a unit.','de':'Für wie lange? Nenne eine Zahl und eine Zeiteinheit.','fr':'Pour combien de temps ? Indiquez un nombre et une unité.','es':'¿Durante cuánto tiempo? Indica un número y una unidad.','it':'Per quanto tempo? Indica un numero e un’unità.','nl':'Voor hoe lang? Noem een getal en een tijdseenheid.','ko':'타이머를 얼마로 설정할까요? 숫자와 단위를 말씀해 주세요.'},
+ 'none':{'pl':'Nie ma aktywnych timerów.','en':'There are no active timers.','de':'Es gibt keine aktiven Timer.','fr':'Aucun minuteur actif.','es':'No hay temporizadores activos.','it':'Non ci sono timer attivi.','nl':'Er zijn geen actieve timers.','ko':'활성화된 타이머가 없습니다.'},
+ 'not_found':{'pl':'Nie ma takiego aktywnego timera.','en':'There is no matching active timer.','de':'Kein passender aktiver Timer gefunden.','fr':'Aucun minuteur actif correspondant.','es':'No hay un temporizador activo con ese nombre.','it':'Non c’è un timer attivo con quel nome.','nl':'Er is geen bijbehorende actieve timer.','ko':'일치하는 활성 타이머가 없습니다.'},
+ 'ambiguous':{'pl':'Jest kilka timerów. Podaj nazwę lub powiedz: anuluj wszystkie timery.','en':'There are several timers. Say a name or cancel all timers.','de':'Es gibt mehrere Timer. Nenne einen Namen oder sage: alle Timer abbrechen.','fr':'Il y a plusieurs minuteurs. Indiquez un nom ou annulez tous les minuteurs.','es':'Hay varios temporizadores. Indica un nombre o cancela todos.','it':'Ci sono più timer. Indica un nome o annullali tutti.','nl':'Er zijn meerdere timers. Noem een naam of annuleer alle timers.','ko':'타이머가 여러 개 있습니다. 이름을 말하거나 모든 타이머 취소를 말씀해 주세요.'},
+ 'clarify':{'pl':'Nie rozpoznałam polecenia timera. Powiedz: ustaw timer, anuluj timer albo ile zostało.','en':'I did not recognize the timer command. Say set a timer, cancel the timer, or how much time is left.','de':'Timer-Befehl nicht erkannt. Sage: Timer stellen, Timer abbrechen oder wie viel Zeit bleibt.','fr':'Commande non reconnue. Dites : régler un minuteur, annuler le minuteur ou combien de temps reste-t-il.','es':'No reconocí la orden. Di: pon un temporizador, cancela el temporizador o cuánto tiempo queda.','it':'Comando non riconosciuto. Di: imposta un timer, annulla il timer o quanto tempo rimane.','nl':'Timeropdracht niet herkend. Zeg: zet een timer, annuleer de timer of hoeveel tijd is er over.','ko':'타이머 명령을 인식하지 못했습니다. 타이머 설정, 타이머 취소 또는 얼마나 남았어라고 말씀해 주세요.'},
 }
 
 def timer_message(root,key,**values):

@@ -244,6 +244,28 @@
           "md5_digest": "0ead1c021e41c7c3a3889010c5357c75"
         }
       }
+    },
+    {
+      "id": "ko_KR-kss-medium",
+      "name": "kss",
+      "quality": "medium",
+      "language": "ko",
+      "language_code": "ko_KR",
+      "size_bytes": 63228206,
+      "model_card_path": "ko/ko_KR/kss/medium/MODEL_CARD",
+      "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/b35e8d70c72a6e090b48d2886a80bce91d8a9593/ko/ko_KR/kss/medium/MODEL_CARD",
+      "repository": "rhasspy/piper-voices",
+      "revision": "b35e8d70c72a6e090b48d2886a80bce91d8a9593",
+      "files": {
+        "ko/ko_KR/kss/medium/ko_KR-kss-medium.onnx": {
+          "size_bytes": 63221984,
+          "md5_digest": "5af4e532e1845ff15d856c2cb05f5c3d"
+        },
+        "ko/ko_KR/kss/medium/ko_KR-kss-medium.onnx.json": {
+          "size_bytes": 6222,
+          "md5_digest": "4bf2dd167ed2f8b971da24a9c4cb2891"
+        }
+      }
     }
   ]
 }
