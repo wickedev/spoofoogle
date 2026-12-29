@@ -2,7 +2,7 @@
 import functools,logging,queue,threading,time
 from contextlib import contextmanager
 
-VOICE_BUDGET_SECONDS=18
+VOICE_BUDGET_SECONDS=35
 _context=threading.local()
 
 class VoiceTurnCancelled(Exception):

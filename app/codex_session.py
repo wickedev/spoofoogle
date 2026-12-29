@@ -20,8 +20,9 @@ class Session:
         self.thread_id=None
         self.last_turn=0
         self.pending=[]
+        effort=load_agent_preferences().get('reasoning_effort','medium')
         self.process=subprocess.Popen([executable(),'app-server','--stdio',
-            '-c','approval_policy="never"','-c','model_reasoning_effort="low"','-c','forced_login_method="chatgpt"',
+            '-c','approval_policy="never"','-c',f'model_reasoning_effort={json.dumps(effort)}','-c','forced_login_method="chatgpt"',
             '-c','web_search="live"',*disabled_mcp_args(),
             *home_mcp_args(),*extra_mcp_args()],
             stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
@@ -44,11 +45,12 @@ class Session:
             self.rpc('initialize',{'clientInfo':{'name':'mini_voice_agent','title':'Mini Voice Agent','version':'1'}})
             self.send({'method':'initialized','params':{}})
             self.new_thread()
-            # Prepare the HA acknowledgement in this very MCP connection while
-            # warming the model, rather than during the first spoken command.
-            from assistant_instruction_catalog import catalog
-            from speech_languages import selected
-            self.answer(catalog(selected(self.workspace.parent))['mcp_warmup'])
+            # Prepare the HA acknowledgement only when Home Assistant is active.
+            from panel_data import read_json
+            if read_json(self.workspace.parent/'voice_device.json',{}).get('standalone') is not True:
+                from assistant_instruction_catalog import catalog
+                from speech_languages import selected
+                self.answer(catalog(selected(self.workspace.parent))['mcp_warmup'])
         except Exception:
             self.close()
             raise
@@ -95,14 +97,14 @@ class Session:
                 from agent_context import effective
                 instructions=lambda root:effective(root)['system_instructions']
                 if instructions(self.workspace.parent)!=getattr(self,'current_instructions',None) or selected_model()!=getattr(self,'current_model',None):self.reset_on_next_turn=True
-            if getattr(self,'reset_on_next_turn',False) or time.monotonic()-self.last_turn>300:
+            if getattr(self,'reset_on_next_turn',False) or time.monotonic()-self.last_turn>1800:
                 self.new_thread()
                 self.reset_on_next_turn=False
             self.pending.clear()
             result=self.rpc('turn/start',{'threadId':self.thread_id,'input':[
-                {'type':'text','text':prompt}],'effort':load_agent_preferences()['reasoning_effort']},timeout=30)
+                {'type':'text','text':prompt}],'effort':load_agent_preferences()['reasoning_effort']},timeout=35)
             turn_id=result['turn']['id']
-            deadline=time.monotonic()+18
+            deadline=time.monotonic()+35
             responses=[]
             tools=[]
             tool_started={}

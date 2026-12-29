@@ -314,7 +314,8 @@ class Engine:
                             return candidate
                         retry_transcription_fn=retry_transcription
                         from google_home_catalog import match_fast_command
-                        is_fast_path=match_fast_command(question) is not None
+                        from user_memory import match_memory_command
+                        is_fast_path=match_fast_command(question) is not None or match_memory_command(question) is not None
                         if settings.get('speech_delivery_mode')=='streamed' and callable(getattr(worker,'chunks',None)) and not is_fast_path:
                             defer_streamed_answer=True
                             response=''

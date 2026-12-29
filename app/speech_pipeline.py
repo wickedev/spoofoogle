@@ -64,6 +64,9 @@ def answer(question, history=None, retry_transcription=None):
     from mini_timers import handle as handle_timer
     timer_response=handle_timer(question,root=ROOT)
     if timer_response is not None:return timer_response
+    from user_memory import try_memory_command
+    memory_response=try_memory_command(question)
+    if memory_response is not None:return memory_response
     from google_home_catalog import try_fast_command
     fast_response=try_fast_command(question)
     if fast_response is not None:return fast_response

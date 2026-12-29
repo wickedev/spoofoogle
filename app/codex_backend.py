@@ -130,9 +130,11 @@ def answer(question,history=None):
     fresh_states=prefetch_states(question) if not standalone else None
     from agent_context import effective
     from google_home_catalog import devices as google_home_devices
+    from user_memory import load_memories
     effective_context=effective(ROOT)
     voice_device=effective_context['current_voice_device']
     gh_devices=google_home_devices()
+    memories=load_memories()
     prompt=json.dumps({'local_time':local_time(ROOT).isoformat(),
         'local_clock':clock_context(ROOT),
         'known_entity_identities_not_live_states':context(question) if not standalone else [],
@@ -140,10 +142,11 @@ def answer(question,history=None):
         'fresh_ha_read_from_this_turn':fresh_states,
         'current_voice_device':voice_device,
         'configured_context':effective_context['configured_context'],
+        'long_term_memory':memories,
         'voice_preferences':load_agent_preferences(ROOT),
         'system_instructions':effective_context['system_instructions'],
         'speech_language':effective_context['speech_language'],
-        'conversation_history':previous[-8:],'current_user_request':question},ensure_ascii=False)
+        'conversation_history':previous[-16:],'current_user_request':question},ensure_ascii=False)
     from codex_session import get_session
     if os.environ.get('MINI_CODEX_TRANSPORT','app-server')=='app-server':
         session=get_session()
@@ -172,7 +175,7 @@ def answer(question,history=None):
             stderr=subprocess.PIPE,env=environment,cwd=WORKSPACE,
             creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         try:
-            stdout,stderr=process.communicate(prompt.encode('utf-8'),timeout=18)
+            stdout,stderr=process.communicate(prompt.encode('utf-8'),timeout=35)
         except subprocess.TimeoutExpired:
             if os.name=='nt':
                 subprocess.run(['taskkill','/PID',str(process.pid),'/T','/F'],capture_output=True)

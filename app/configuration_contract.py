@@ -7,7 +7,7 @@ RUNTIME_FILES+=('streaming_voice_activity.py','speech_endpoint.py','native_s3_sp
 RUNTIME_FILES+=('probe_forwarder.py','transport_lifecycle.py','orphan_connection_recovery.py','speech_pipeline.py')
 RUNTIME_FILES+=('connectivity_probe.py','provisioning_control.py','local_rooms.py','installation_wizard.py','speaker_retirement.py')
 RUNTIME_FILES+=('local_voice_commands.py','local_command_catalog.py','assistant_presentation.py','assistant_instruction_catalog.py','conversation_end.py','api_provider_errors.py',)
-RUNTIME_FILES+=('ha_catalog_sync.py','speech_system_messages.py','ha_entity_catalog.py','timer_language_commands.py','timer_vocabulary.py','ha_intent_vocabulary.py','speech_languages.py','speech_models.py','voice_catalog.py','piper_catalog.json','edge_tts_helper.py','gpu_whisper.py','filler_streaming.py','google_home_catalog.py')
+RUNTIME_FILES+=('ha_catalog_sync.py','speech_system_messages.py','ha_entity_catalog.py','timer_language_commands.py','timer_vocabulary.py','ha_intent_vocabulary.py','speech_languages.py','speech_models.py','voice_catalog.py','piper_catalog.json','edge_tts_helper.py','gpu_whisper.py','filler_streaming.py','google_home_catalog.py','user_memory.py')
 
 def build_id(root):
  digest=hashlib.sha256()
